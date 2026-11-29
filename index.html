@@ -641,7 +641,7 @@
         // ==========================================
         // CONFIGURATION (SUPABASE + GOOGLE APPS SCRIPT)
         // ==========================================
-        const SUPABASE_URL = "https://csutspaxezmjbqynpprt.supabase.co";
+        // SUPABASE_URL removed: backend is now db.cabgcu.com (PocketBase)
         const SUPABASE_KEY = "sb_publishable_i76vLYFHz3RJXDsV_HwBzA_5db5M9bG";
         const SUPABASE_STORAGE_BUCKET = "receipts-photos"; 
         
@@ -649,7 +649,7 @@
         const MASTER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzhfSu9tyMdyjML2ADzXJn4bRdxD1-FJOx-mZIfvPl8TeySLfAA_6KqrGa-Q9gxp7t6nw/exec";
 
         // Gateway helper (same call shapes as the old REST helper; server-side policy in receipts-gateway)
-        const GW_URL = `${SUPABASE_URL}/functions/v1/receipts-gateway`;
+        const GW_URL = 'https://db.cabgcu.com/api/rc/gateway';
         const sb = {
             adminToken: null,
             async _gw(payload) {
@@ -672,12 +672,16 @@
             async setPassword(newPassword) { await sb._gw({ action: 'setAdminPassword', newPassword }); },
             async uploadStorage(bucket, path, blob, contentType) {
                 const r = await sb._gw({ action: 'uploadUrl', path });
-                const fd = new FormData();
-                fd.append('cacheControl', '3600');
-                fd.append('', blob);
-                const res = await fetch(r.signedUrl, { method: 'PUT', body: fd });
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const fr = new FileReader();
+                    fr.onload = () => resolve(fr.result);
+                    fr.onerror = () => reject(fr.error);
+                    fr.readAsDataURL(blob);
+                });
+                const res = await fetch(r.uploadUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token: r.uploadToken, base64: dataUrl.split(',', 2)[1] }) });
                 if (!res.ok) throw new Error(await res.text());
-                return `${SUPABASE_URL}/storage/v1/object/public/receipts-photos/${path}`;
+                return `https://db.cabgcu.com/rc-photos/${path}`;
             }
         };
 
