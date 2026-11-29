@@ -101,6 +101,18 @@
         @keyframes oceanSwell { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-22px) scaleY(1.07); } }
         @media (prefers-reduced-motion: reduce) { .wave-track, .wave-swell { animation: none; } }
 
+        /* Touch devices: fade the bottom edge to near-black so iOS Safari, which tints its
+           toolbar from the colour at the page edge, shows a dark bar instead of purple wave. */
+        .bar-tint { display: none; }
+        @media (hover: none) and (pointer: coarse) {
+            .bar-tint {
+                display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none;
+                height: calc(env(safe-area-inset-bottom, 0px) + 90px);
+                background: linear-gradient(180deg, rgba(2, 1, 6, 0) 0%, rgba(2, 1, 6, 0.85) 55%, #020106 85%);
+            }
+            .bar-tint::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background-color: #020106; }
+        }
+
         /* Scroll inside a fixed layer instead of the page, so iPhone Safari keeps its bars
            still and doesn't fade grey over the background (same as the timesheet). */
         html, body { height: 100%; overflow: hidden; }
@@ -387,6 +399,7 @@
         </div></div>
     </div>
 
+    <div class="bar-tint" aria-hidden="true"></div>
     <div id="pageScroll">
     <main>
         <!-- SUBMITTER FORM VIEW -->
